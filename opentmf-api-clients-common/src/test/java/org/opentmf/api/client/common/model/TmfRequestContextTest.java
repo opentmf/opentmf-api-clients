@@ -167,4 +167,71 @@ class TmfRequestContextTest {
         .build();
     assertThat(ctx.getQueryParameters()).containsKeys("status", "type");
   }
+
+  @Test
+  void builder_copy_addingToTheCopy_leavesTheFirstContextsMapsUnchanged() {
+    TmfRequestContext original = TmfRequestContext.builder()
+        .withHeaderValues("X-Custom", "v1")
+        .withQueryParameters("limit", "10")
+        .build();
+
+    TmfRequestContext copy = TmfRequestContext.builder(original)
+        .withHeaderValues("X-Other", "v2")
+        .withQueryParameters("offset", "20")
+        .build();
+
+    assertThat(original.getHeaderParameters()).containsOnlyKeys("X-Custom");
+    assertThat(original.getQueryParameters()).containsOnlyKeys("limit");
+    assertThat(copy.getHeaderParameters()).containsOnlyKeys("X-Custom", "X-Other");
+    assertThat(copy.getQueryParameters()).containsOnlyKeys("limit", "offset");
+  }
+
+  @Test
+  void builder_copy_addingAValueToAKeyOfTheCopy_leavesTheFirstContextsValuesUnchanged() {
+    TmfRequestContext original = TmfRequestContext.builder()
+        .withHeaderValues("X-Custom", "v1")
+        .withQueryParameters("status", "active")
+        .build();
+
+    TmfRequestContext.builder(original)
+        .withHeaderValues("X-Custom", "v2")
+        .withQueryParameters("status", "pending")
+        .build();
+
+    assertThat(original.getHeaderParameters().get("X-Custom")).containsExactly("v1");
+    assertThat(original.getQueryParameters().get("status")).containsExactly("active");
+  }
+
+  @Test
+  void builder_theFirstMapsGiven_areNeverWrittenInto() {
+    var headers = new LinkedMultiValueMap<String, String>();
+    headers.add("X-A", "a1");
+    var params = new LinkedMultiValueMap<String, String>();
+    params.add("status", "active");
+    var moreParams = new LinkedMultiValueMap<String, String>();
+    moreParams.add("type", "order");
+
+    TmfRequestContext ctx = TmfRequestContext.builder()
+        .withHeaderValues(headers)
+        .withHeaderValues("X-B", "b1")
+        .withQueryParameters(params)
+        .withQueryParameters(moreParams)
+        .build();
+
+    assertThat(headers).containsOnlyKeys("X-A");
+    assertThat(params).containsOnlyKeys("status");
+    assertThat(ctx.getHeaderParameters()).containsOnlyKeys("X-A", "X-B");
+    assertThat(ctx.getQueryParameters()).containsOnlyKeys("status", "type");
+  }
+
+  @Test
+  void builder_aMapChangedAfterTheBuild_doesNotChangeTheContext() {
+    var params = new LinkedMultiValueMap<String, String>();
+    params.add("status", "active");
+    TmfRequestContext ctx = TmfRequestContext.builder().withQueryParameters(params).build();
+
+    params.add("status", "pending");
+
+    assertThat(ctx.getQueryParameters().get("status")).containsExactly("active");
+  }
 }
