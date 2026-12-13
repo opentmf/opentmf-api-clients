@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 class TmfRequestContextTest {
 
@@ -233,5 +234,21 @@ class TmfRequestContextTest {
     params.add("status", "pending");
 
     assertThat(ctx.getQueryParameters().get("status")).containsExactly("active");
+  }
+
+  @Test
+  void builder_withHeaderValues_aNullFirstMap_addsNothing() {
+    TmfRequestContext ctx = TmfRequestContext.builder()
+        .withHeaderValues((MultiValueMap<String, String>) null)
+        .build();
+    assertThat(ctx.getHeaderParameters()).isNull();
+  }
+
+  @Test
+  void builder_withQueryParameters_aNullFirstMap_addsNothing() {
+    TmfRequestContext ctx = TmfRequestContext.builder()
+        .withQueryParameters((MultiValueMap<String, String>) null)
+        .build();
+    assertThat(ctx.getQueryParameters()).isNull();
   }
 }
