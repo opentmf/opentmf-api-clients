@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.1.1] - 2026-12-13
+
+### Fixed
+- **`TmfRequestContext.Builder` copies every header and query map it is given.** Up to 3.1.0 the
+  builder kept the FIRST map passed to `withHeaderValues(MultiValueMap)` or
+  `withQueryParameters(MultiValueMap)` by reference, and added every later header or parameter
+  into it. Through `builder(TmfRequestContext)` that first map was the source context's own, so
+  `TmfRequestContext.builder(ctx).withQueryParameters("offset", "20").build()` added `offset` to
+  `ctx` as well. Each map given is now copied into a map the builder owns and is never kept or
+  written into. No signature changes. The one visible change: a caller that relied on the builder
+  writing into its own map, or into the source context's, no longer sees those entries there; it
+  reads them from the context it built. That context's two maps are `LinkedMultiValueMap`s,
+  whatever kind of `MultiValueMap` was passed in.
+
 ## [3.1.0] - 2026-10-11
 
 ### Changed

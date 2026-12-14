@@ -93,9 +93,15 @@ public class TmfRequestContext {
       return this;
     }
 
+    /**
+     * Adds every header of {@code headers}, copied into the builder's own map: the map given is
+     * never kept and never written into, the first one included. A {@code null} map adds nothing,
+     * as it did before the copy.
+     */
     public Builder withHeaderValues(@NonNull MultiValueMap<String, String> headers) {
-      if (this.headerParameters == null) this.headerParameters = headers;
-      else this.headerParameters.addAll(headers);
+      if (headers == null) return this;
+      if (this.headerParameters == null) this.headerParameters = new LinkedMultiValueMap<>();
+      this.headerParameters.addAll(headers);
       return this;
     }
 
@@ -105,9 +111,15 @@ public class TmfRequestContext {
       return this;
     }
 
+    /**
+     * Adds every query parameter of {@code params}, copied into the builder's own map: the map
+     * given is never kept and never written into, the first one included. A {@code null} map adds
+     * nothing, as it did before the copy.
+     */
     public Builder withQueryParameters(@NonNull MultiValueMap<String, String> params) {
-      if (this.queryParameters == null) this.queryParameters = params;
-      else this.queryParameters.addAll(params);
+      if (params == null) return this;
+      if (this.queryParameters == null) this.queryParameters = new LinkedMultiValueMap<>();
+      this.queryParameters.addAll(params);
       return this;
     }
 
