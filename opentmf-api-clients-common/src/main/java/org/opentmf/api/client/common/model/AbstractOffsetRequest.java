@@ -2,7 +2,7 @@ package org.opentmf.api.client.common.model;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Abstract base for offset-based pagination. Implements {@link Pageable} using an absolute offset

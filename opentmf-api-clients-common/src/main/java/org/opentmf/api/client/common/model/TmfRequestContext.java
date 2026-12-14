@@ -5,7 +5,8 @@ import java.util.List;
 import java.util.Set;
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -98,7 +99,7 @@ public class TmfRequestContext {
      * never kept and never written into, the first one included. A {@code null} map adds nothing,
      * as it did before the copy.
      */
-    public Builder withHeaderValues(@NonNull MultiValueMap<String, String> headers) {
+    public Builder withHeaderValues(@Nullable MultiValueMap<String, String> headers) {
       if (headers == null) return this;
       if (this.headerParameters == null) this.headerParameters = new LinkedMultiValueMap<>();
       this.headerParameters.addAll(headers);
@@ -116,7 +117,7 @@ public class TmfRequestContext {
      * given is never kept and never written into, the first one included. A {@code null} map adds
      * nothing, as it did before the copy.
      */
-    public Builder withQueryParameters(@NonNull MultiValueMap<String, String> params) {
+    public Builder withQueryParameters(@Nullable MultiValueMap<String, String> params) {
       if (params == null) return this;
       if (this.queryParameters == null) this.queryParameters = new LinkedMultiValueMap<>();
       this.queryParameters.addAll(params);
