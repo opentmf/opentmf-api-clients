@@ -118,12 +118,22 @@ class TmfHubClientIT {
     assertThat(reg.getId()).isNotBlank();
   }
 
+  /** The DELETE requests the mock server received for {@code id} under {@code hubPath}. */
+  private static HttpRequest[] deletesOf(String hubPath, String id) {
+    return MockServerUtils.getMockServer()
+        .retrieveRecordedRequests(request().withMethod("DELETE").withPath(hubPath + "/" + id));
+  }
+
   @Test
   void unregisterListener_byId() {
     MockServerUtils.setUpHubCallbacks(path);
     HubRegistration reg = client.registerListener(subscriptionInput());
 
     client.unregisterListener(reg.getId());
+
+    HttpRequest[] deletes = deletesOf(path, reg.getId());
+    assertThat(deletes).hasSize(1);
+    assertThat(deletes[0].getFirstHeader("Authorization")).isEqualTo("Bearer mock-hub-token");
   }
 
   @Test
@@ -132,6 +142,10 @@ class TmfHubClientIT {
     HubRegistration reg = client.registerListener(subscriptionInput());
 
     client.unregisterListener("custom-token", reg.getId());
+
+    HttpRequest[] deletes = deletesOf(path, reg.getId());
+    assertThat(deletes).hasSize(1);
+    assertThat(deletes[0].getFirstHeader("Authorization")).isEqualTo("Bearer custom-token");
   }
 
   @Test
@@ -140,6 +154,10 @@ class TmfHubClientIT {
     HubRegistration reg = client.registerListener(subscriptionInput());
 
     client.unregisterListener(reg);
+
+    HttpRequest[] deletes = deletesOf(path, reg.getId());
+    assertThat(deletes).hasSize(1);
+    assertThat(deletes[0].getFirstHeader("Authorization")).isEqualTo("Bearer mock-hub-token");
   }
 
   @Test
@@ -147,10 +165,20 @@ class TmfHubClientIT {
     MockServerUtils.setUpHubCallbacks(path);
     HubRegistration reg = client.registerListener(subscriptionInput());
 
-    reg.setHubUri(URI.create(MockServerUtils.getBaseUrl() + path));
-    MockServerUtils.setUpDynamicDeleteCallback(path);
+    // the registration names another server (by host) and another hub path than the client's own
+    String otherPath = path + "-other";
+    reg.setHubUri(URI.create(
+        "http://127.0.0.1:" + MockServerUtils.getMockServer().getLocalPort() + otherPath));
+    MockServerUtils.getMockServer()
+        .when(request().withMethod("DELETE").withPath(otherPath + "/" + reg.getId()))
+        .respond(response().withStatusCode(204));
 
     client.unregisterListener(reg);
+
+    HttpRequest[] deletes = deletesOf(otherPath, reg.getId());
+    assertThat(deletes).hasSize(1);
+    assertThat(deletes[0].getFirstHeader("Host")).startsWith("127.0.0.1:");
+    assertThat(deletesOf(path, reg.getId())).isEmpty();
   }
 
   @Test

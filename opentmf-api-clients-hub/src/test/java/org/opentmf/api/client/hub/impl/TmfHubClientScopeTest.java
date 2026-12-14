@@ -1,6 +1,7 @@
 package org.opentmf.api.client.hub.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockserver.model.HttpRequest.request;
 
 import java.net.URI;
 import java.time.Duration;
@@ -10,15 +11,16 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockserver.model.HttpRequest;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig.EndpointConfig;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig.ServerConfig;
 import org.opentmf.api.client.common.model.Scope;
 import org.opentmf.api.client.hub.helper.MockServerUtils;
-import org.opentmf.api.client.hub.helper.MockSyncTokenService;
 import org.opentmf.api.client.hub.model.EventSubscriptionInput;
 import org.opentmf.api.client.hub.model.HubRegistration;
 import org.opentmf.client.common.model.BearerAuthConfig;
 import org.opentmf.client.common.model.ClientProperties;
+import org.opentmf.client.rest.service.api.SyncTokenService;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -26,6 +28,15 @@ import org.springframework.web.client.RestClient;
  * Tests for the scope-fallback branch in TmfHubClientImpl and empty-scope handling.
  */
 class TmfHubClientScopeTest {
+
+  private static final String DEFAULT_AUTHORIZATION = "Bearer default-token";
+
+  /** A token service whose scoped token differs from its default one, so the wire tells them apart. */
+  private static final SyncTokenService TOKENS = new SyncTokenService() {
+    @Override public String getTokenType() { return "Bearer"; }
+    @Override public String getToken() { return "default-token"; }
+    @Override public String getToken(String additionalScopes) { return "scoped-" + additionalScopes; }
+  };
 
   private TmfHubClientImpl clientWithNoScopes;
   private TmfHubClientImpl clientWithBlankScopes;
@@ -65,7 +76,7 @@ class TmfHubClientScopeTest {
     noScopeConfig.setScopes(new EnumMap<>(Scope.class));
 
     clientWithNoScopes = new TmfHubClientImpl(
-        noScopeConfig, serverConfig, restClient, new MockSyncTokenService(), clientProperties);
+        noScopeConfig, serverConfig, restClient, TOKENS, clientProperties);
 
     EndpointConfig blankScopeConfig = new EndpointConfig();
     blankScopeConfig.setPath(path);
@@ -75,7 +86,7 @@ class TmfHubClientScopeTest {
     blankScopeConfig.setScopes(blankScopes);
 
     clientWithBlankScopes = new TmfHubClientImpl(
-        blankScopeConfig, serverConfig, restClient, new MockSyncTokenService(), clientProperties);
+        blankScopeConfig, serverConfig, restClient, TOKENS, clientProperties);
   }
 
   private EventSubscriptionInput subscriptionInput() {
@@ -84,11 +95,21 @@ class TmfHubClientScopeTest {
     return input;
   }
 
+  /** The one request of {@code method} the mock server received under {@code requestPath}. */
+  private static HttpRequest onlyRequest(String method, String requestPath) {
+    HttpRequest[] recorded = MockServerUtils.getMockServer()
+        .retrieveRecordedRequests(request().withMethod(method).withPath(requestPath));
+    assertThat(recorded).hasSize(1);
+    return recorded[0];
+  }
+
   @Test
   void registerListener_noScopes_usesDefaultToken() {
     MockServerUtils.setUpHubCallbacks(path);
     HubRegistration reg = clientWithNoScopes.registerListener(subscriptionInput());
     assertThat(reg.getId()).isNotBlank();
+    assertThat(onlyRequest("POST", path).getFirstHeader("Authorization"))
+        .isEqualTo(DEFAULT_AUTHORIZATION);
   }
 
   @Test
@@ -96,6 +117,8 @@ class TmfHubClientScopeTest {
     MockServerUtils.setUpHubCallbacks(path);
     HubRegistration reg = clientWithBlankScopes.registerListener(subscriptionInput());
     assertThat(reg.getId()).isNotBlank();
+    assertThat(onlyRequest("POST", path).getFirstHeader("Authorization"))
+        .isEqualTo(DEFAULT_AUTHORIZATION);
   }
 
   @Test
@@ -103,6 +126,8 @@ class TmfHubClientScopeTest {
     MockServerUtils.setUpHubCallbacks(path);
     HubRegistration reg = clientWithNoScopes.registerListener(subscriptionInput());
     clientWithNoScopes.unregisterListener(reg.getId());
+    assertThat(onlyRequest("DELETE", path + "/" + reg.getId()).getFirstHeader("Authorization"))
+        .isEqualTo(DEFAULT_AUTHORIZATION);
   }
 
   @Test
@@ -110,5 +135,7 @@ class TmfHubClientScopeTest {
     MockServerUtils.setUpHubCallbacks(path);
     HubRegistration reg = clientWithBlankScopes.registerListener(subscriptionInput());
     clientWithBlankScopes.unregisterListener(reg);
+    assertThat(onlyRequest("DELETE", path + "/" + reg.getId()).getFirstHeader("Authorization"))
+        .isEqualTo(DEFAULT_AUTHORIZATION);
   }
 }
