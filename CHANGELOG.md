@@ -18,6 +18,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   reads them from the context it built. That context's two maps are `LinkedMultiValueMap`s,
   whatever kind of `MultiValueMap` was passed in.
 
+### Changed
+- **Nullness annotations are JSpecify's.** Spring's deprecated `org.springframework.lang.NonNull`
+  is replaced by `org.jspecify.annotations.NonNull` on `TmfRequestContext`, `TmfOffsetRequest`
+  and `AbstractOffsetRequest`. `TmfRequestContext.Builder.withHeaderValues(MultiValueMap)` and
+  `withQueryParameters(MultiValueMap)` are now marked `@Nullable`, as they already accepted a
+  `null` map and added nothing for it. No signature changes; only a null-checker sees a
+  difference.
+- **`HeaderUtil.mergeFixedHeaders` returns an empty map instead of `null`** when neither the
+  server nor the endpoint has fixed headers. The clients add no fixed header either way. A
+  caller of this utility that tested the result for `null` now gets an empty map.
+- **`TmfHubAutoConfiguration` and `ReactiveTmfHubAutoConfiguration` have private
+  constructors.** They hold only their static registrar `@Bean` methods, whose names and
+  signatures are unchanged; Spring still creates them. Their shared registration lives in one
+  package-private class. Its debug lines are logged under
+  `org.opentmf.api.client.hub.config.HubClientRegistrar` instead of the two auto-configuration
+  classes.
+
 ## [3.1.0] - 2026-10-11
 
 ### Changed

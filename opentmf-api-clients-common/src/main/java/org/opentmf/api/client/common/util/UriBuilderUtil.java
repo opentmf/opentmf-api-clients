@@ -30,6 +30,9 @@ import org.springframework.web.util.UriUtils;
  */
 public final class UriBuilderUtil {
 
+  /** The path segment that carries a resource's id. */
+  private static final String ID_SEGMENT = "/{id}";
+
   private UriBuilderUtil() {}
 
   /** Builds the base collection URI: baseUrl + contextPath + endpointPath */
@@ -67,7 +70,7 @@ public final class UriBuilderUtil {
         .fromUriString(server.getBaseUrl())
         .path(server.getContextPath())
         .path(endpoint.getPath())
-        .path("/{id}")
+        .path(ID_SEGMENT)
         .build(id);
   }
 
@@ -87,7 +90,7 @@ public final class UriBuilderUtil {
         .path(server.getContextPath())
         .path(endpoint.getPath())
         .path(sub.template())
-        .path("/{id}")
+        .path(ID_SEGMENT)
         .build(sub.varsWith(id));
   }
 
@@ -102,7 +105,7 @@ public final class UriBuilderUtil {
         .path(server.getContextPath())
         .path(endpoint.getPath())
         .queryParams(ctx != null ? ctx.getQueryParameters() : null)
-        .path("/{id}");
+        .path(ID_SEGMENT);
 
     if (ctx != null) {
       applyServerFilter(builder, ctx.getJsonFilterType(), ctx.getJsonFilterQuery());
@@ -130,7 +133,7 @@ public final class UriBuilderUtil {
         .path(endpoint.getPath())
         .path(sub.template())
         .queryParams(ctx != null ? ctx.getQueryParameters() : null)
-        .path("/{id}");
+        .path(ID_SEGMENT);
 
     if (ctx != null) {
       applyServerFilter(builder, ctx.getJsonFilterType(), ctx.getJsonFilterQuery());

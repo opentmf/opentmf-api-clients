@@ -233,13 +233,13 @@ class HeaderUtilTest {
   }
 
   @Test
-  void mergeFixedHeaders_bothNull_returnsNull() {
-    assertThat(HeaderUtil.mergeFixedHeaders(null, null)).isNull();
+  void mergeFixedHeaders_bothNull_returnsEmpty() {
+    assertThat(HeaderUtil.mergeFixedHeaders(null, null)).isEmpty();
   }
 
   @Test
-  void mergeFixedHeaders_bothEmpty_returnsNull() {
-    assertThat(HeaderUtil.mergeFixedHeaders(Map.of(), Map.of())).isNull();
+  void mergeFixedHeaders_bothEmpty_returnsEmpty() {
+    assertThat(HeaderUtil.mergeFixedHeaders(Map.of(), Map.of())).isEmpty();
   }
 
   @Test

@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SubResourcePathTest {
 
@@ -50,24 +53,12 @@ class SubResourcePathTest {
         .hasMessageContaining("3");
   }
 
-  @Test
-  void append_nullTemplate_throws() {
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = {"  ", "/"})
+  void append_nullBlankOrSlashOnlyTemplate_throws(String template) {
     SubResourcePath none = SubResourcePath.none();
-    assertThatThrownBy(() -> none.append(null))
-        .isInstanceOf(IllegalArgumentException.class);
-  }
-
-  @Test
-  void append_blankTemplate_throws() {
-    SubResourcePath none = SubResourcePath.none();
-    assertThatThrownBy(() -> none.append("  "))
-        .isInstanceOf(IllegalArgumentException.class);
-  }
-
-  @Test
-  void append_slashOnlyTemplate_throws() {
-    SubResourcePath none = SubResourcePath.none();
-    assertThatThrownBy(() -> none.append("/"))
+    assertThatThrownBy(() -> none.append(template))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

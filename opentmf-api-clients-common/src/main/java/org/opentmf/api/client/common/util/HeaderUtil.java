@@ -99,14 +99,13 @@ public final class HeaderUtil {
 
   /**
    * Merges server-level and endpoint-level fixed headers. Endpoint entries win on key collision.
-   * Returns null when both inputs are null/empty so callers can skip the consumer's fixed-headers
-   * branch cheaply.
+   * Returns an empty map when both inputs are null/empty, so a caller adds no fixed header.
    */
   public static Map<String, String> mergeFixedHeaders(
       Map<String, String> serverFixed, Map<String, String> endpointFixed) {
     boolean serverEmpty = serverFixed == null || serverFixed.isEmpty();
     boolean endpointEmpty = endpointFixed == null || endpointFixed.isEmpty();
-    if (serverEmpty && endpointEmpty) return null;
+    if (serverEmpty && endpointEmpty) return Map.of();
     if (endpointEmpty) return serverFixed;
     if (serverEmpty) return endpointFixed;
     Map<String, String> merged = new HashMap<>(serverFixed);
@@ -153,20 +152,34 @@ public final class HeaderUtil {
       throw new IllegalArgumentException("authType must not be null.");
     }
     return httpHeaders -> {
-      if (authType != AuthType.NONE && !StringUtils.hasText(token)) {
-        throw new IllegalArgumentException(ERR_EMPTY_AUTH_TOKEN);
-      }
-      if (StringUtils.hasText(token)) {
-        httpHeaders.set(HttpHeaders.AUTHORIZATION,
-            StringUtils.hasText(tokenType) ? tokenType + " " + token : token);
-      }
+      setAuthorization(httpHeaders, tokenType, token, authType);
       if (fixedHeaders != null) fixedHeaders.forEach(httpHeaders::add);
-      if (ctx != null && ctx.getHeaderParameters() != null) {
-        ctx.getHeaderParameters().forEach((k, values) -> values.forEach(v -> httpHeaders.add(k, v)));
-      }
+      addContextHeaders(httpHeaders, ctx);
       if (!httpHeaders.containsHeader(HttpHeaders.ACCEPT)) {
         httpHeaders.setAccept(List.of(MediaType.APPLICATION_JSON));
       }
     };
+  }
+
+  /**
+   * Sets the Authorization header from the token, or refuses a blank token unless the client's
+   * auth type is NONE (see {@link #headersConsumer}).
+   */
+  private static void setAuthorization(
+      HttpHeaders httpHeaders, String tokenType, String token, AuthType authType) {
+    if (authType != AuthType.NONE && !StringUtils.hasText(token)) {
+      throw new IllegalArgumentException(ERR_EMPTY_AUTH_TOKEN);
+    }
+    if (StringUtils.hasText(token)) {
+      httpHeaders.set(HttpHeaders.AUTHORIZATION,
+          StringUtils.hasText(tokenType) ? tokenType + " " + token : token);
+    }
+  }
+
+  /** Adds every header parameter of the request context, if there is one. */
+  private static void addContextHeaders(HttpHeaders httpHeaders, TmfRequestContext ctx) {
+    if (ctx != null && ctx.getHeaderParameters() != null) {
+      ctx.getHeaderParameters().forEach((k, values) -> values.forEach(v -> httpHeaders.add(k, v)));
+    }
   }
 }

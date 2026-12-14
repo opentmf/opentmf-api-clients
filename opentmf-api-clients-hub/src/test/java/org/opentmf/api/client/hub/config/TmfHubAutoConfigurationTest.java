@@ -15,18 +15,18 @@ class TmfHubAutoConfigurationTest {
   @Test
   void hubPath_endsWithSuffix() {
     String path = "/tmf-api/productCatalogManagement/v4/hub";
-    assertThat(path.endsWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX)).isTrue();
+    assertThat(path).endsWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX);
   }
 
   @Test
   void nonHubPath_doesNotEndWithSuffix() {
     String path = "/tmf-api/productCatalogManagement/v4/productOffering";
-    assertThat(path.endsWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX)).isFalse();
+    assertThat(path).doesNotEndWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX);
   }
 
   @Test
   void hubSubPath_doesNotEndWithSuffix() {
     String path = "/tmf-api/test/v4/hub/subscriptions";
-    assertThat(path.endsWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX)).isFalse();
+    assertThat(path).doesNotEndWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX);
   }
 }

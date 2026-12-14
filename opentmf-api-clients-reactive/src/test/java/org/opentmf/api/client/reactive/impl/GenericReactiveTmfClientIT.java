@@ -108,8 +108,7 @@ class GenericReactiveTmfClientIT {
   @Test
   void get_nonExistentResource_throwsException() {
     StepVerifier.create(client.get("non-existent-id", TestResponseModel.class))
-        .expectErrorMatches(error ->
-            error instanceof OpenTmfClientResponseException)
+        .expectErrorMatches(OpenTmfClientResponseException.class::isInstance)
         .verify();
   }
 
@@ -127,8 +126,7 @@ class GenericReactiveTmfClientIT {
   @Test
   void delete_withExplicitType_nonExistent_throwsException() {
     StepVerifier.create(client.delete("non-existent"))
-        .expectErrorMatches(error ->
-            error instanceof OpenTmfClientResponseException)
+        .expectErrorMatches(OpenTmfClientResponseException.class::isInstance)
         .verify();
   }
 }

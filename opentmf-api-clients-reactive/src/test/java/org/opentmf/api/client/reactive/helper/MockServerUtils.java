@@ -184,7 +184,7 @@ public final class MockServerUtils {
     DynamicPostCallback callback = new DynamicPostCallback();
     HttpResponse response = callback.handle(httpRequest);
     try {
-      return MAPPER.readTree(response.getBodyAsString()).get("id").asText();
+      return MAPPER.readTree(response.getBodyAsString()).get("id").asString();
     } catch (Exception e) {
       throw new RuntimeException("Failed to parse response from DynamicPostCallback", e);
     }

@@ -15,7 +15,7 @@ class ResponseHeaderUtilTest {
 
   @Test
   void parseItemCount_singleItem() {
-    assertThat(ResponseHeaderUtil.parseItemCount("items 0-0/1")).isEqualTo(0);
+    assertThat(ResponseHeaderUtil.parseItemCount("items 0-0/1")).isZero();
   }
 
   @Test
@@ -25,17 +25,17 @@ class ResponseHeaderUtilTest {
 
   @Test
   void parseItemCount_noResults_starRange() {
-    assertThat(ResponseHeaderUtil.parseItemCount("items */*")).isEqualTo(0);
+    assertThat(ResponseHeaderUtil.parseItemCount("items */*")).isZero();
   }
 
   @Test
   void parseItemCount_zeroTotal() {
-    assertThat(ResponseHeaderUtil.parseItemCount("items 0-0/0")).isEqualTo(0);
+    assertThat(ResponseHeaderUtil.parseItemCount("items 0-0/0")).isZero();
   }
 
   @Test
   void parseItemCount_malformed() {
-    assertThat(ResponseHeaderUtil.parseItemCount("not-a-range")).isEqualTo(0);
+    assertThat(ResponseHeaderUtil.parseItemCount("not-a-range")).isZero();
   }
 
   @Test
@@ -45,7 +45,7 @@ class ResponseHeaderUtilTest {
 
   @Test
   void parseItemCount_malformedRange_missingDash() {
-    assertThat(ResponseHeaderUtil.parseItemCount("items 5/20")).isEqualTo(0);
+    assertThat(ResponseHeaderUtil.parseItemCount("items 5/20")).isZero();
   }
 
   @Test

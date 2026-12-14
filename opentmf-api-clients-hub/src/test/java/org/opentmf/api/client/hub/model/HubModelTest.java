@@ -53,11 +53,11 @@ class HubModelTest {
     reg.setHubUri(URI.create("http://hub"));
 
     String str = reg.toString();
-    assertThat(str).contains("HubRegistration{");
-    assertThat(str).contains("hubUri=http://hub");
-    assertThat(str).contains("listenerId=id-1");
-    assertThat(str).contains("callbackUri=http://cb");
-    assertThat(str).contains("query=q");
+    assertThat(str).contains("HubRegistration{")
+        .contains("hubUri=http://hub")
+        .contains("listenerId=id-1")
+        .contains("callbackUri=http://cb")
+        .contains("query=q");
   }
 
   @Test

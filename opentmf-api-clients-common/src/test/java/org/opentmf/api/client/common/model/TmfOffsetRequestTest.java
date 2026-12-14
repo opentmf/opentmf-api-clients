@@ -3,7 +3,6 @@ package org.opentmf.api.client.common.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -22,7 +21,7 @@ class TmfOffsetRequestTest {
   void of_withOffset() {
     TmfOffsetRequest req = TmfOffsetRequest.of(100);
     assertThat(req.getOffset()).isEqualTo(100);
-    assertThat(req.getPageNumber()).isEqualTo(0);
+    assertThat(req.getPageNumber()).isZero();
   }
 
   @Test
