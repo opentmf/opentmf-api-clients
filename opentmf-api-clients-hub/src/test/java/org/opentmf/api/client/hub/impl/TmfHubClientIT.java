@@ -283,8 +283,9 @@ class TmfHubClientIT {
     var retryConfigured = new TmfHubClientImpl(endpointConfig, serverConfig,
         RestClient.builder().requestFactory(new JdkClientHttpRequestFactory()).build(),
         new MockSyncTokenService(), props);
+    EventSubscriptionInput input = subscriptionInput();
 
-    assertThatThrownBy(() -> retryConfigured.registerListener(subscriptionInput()))
+    assertThatThrownBy(() -> retryConfigured.registerListener(input))
         .isInstanceOf(RestClientException.class);
     assertThat(MockServerUtils.getMockServer().retrieveRecordedRequests(request()))
         .as("POST must be sent exactly once")

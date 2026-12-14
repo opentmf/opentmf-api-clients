@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig.EndpointConfig;
@@ -39,13 +38,13 @@ class UriBuilderUtilTest {
   @Test
   void buildBaseUri_combinesParts() {
     URI uri = UriBuilderUtil.buildBaseUri(server, endpoint);
-    assertThat(uri.toString()).isEqualTo("http://example.com/tmf-api/v4/productOrder");
+    assertThat(uri).hasToString("http://example.com/tmf-api/v4/productOrder");
   }
 
   @Test
   void buildUriWithId_appendsId() {
     URI uri = UriBuilderUtil.buildUriWithId(server, endpoint, "123");
-    assertThat(uri.toString()).isEqualTo("http://example.com/tmf-api/v4/productOrder/123");
+    assertThat(uri).hasToString("http://example.com/tmf-api/v4/productOrder/123");
   }
 
   @Test
@@ -57,7 +56,7 @@ class UriBuilderUtilTest {
   @Test
   void buildUriWithId_withNullCtx() {
     URI uri = UriBuilderUtil.buildUriWithId(server, endpoint, "42", (TmfRequestContext) null);
-    assertThat(uri.toString()).isEqualTo("http://example.com/tmf-api/v4/productOrder/42");
+    assertThat(uri).hasToString("http://example.com/tmf-api/v4/productOrder/42");
   }
 
   @Test
@@ -69,15 +68,15 @@ class UriBuilderUtilTest {
         .build();
     URI uri = UriBuilderUtil.buildUriWithId(server, endpoint, "42", ctx);
     String s = uri.toString();
-    assertThat(s).contains("filter=");
-    assertThat(s).contains("fields=");
-    assertThat(s).contains("extra=val");
+    assertThat(s).contains("filter=")
+        .contains("fields=")
+        .contains("extra=val");
   }
 
   @Test
   void buildUri_withNullCtx() {
     URI uri = UriBuilderUtil.buildUri(server, endpoint, null);
-    assertThat(uri.toString()).isEqualTo("http://example.com/tmf-api/v4/productOrder");
+    assertThat(uri).hasToString("http://example.com/tmf-api/v4/productOrder");
   }
 
   @Test
@@ -121,8 +120,8 @@ class UriBuilderUtilTest {
         .withQueryParameters(params);
     URI paginated = UriBuilderUtil.withPagination(base, req);
     String s = paginated.toString();
-    assertThat(s).contains("fields=");
-    assertThat(s).contains("extra=param1");
+    assertThat(s).contains("fields=")
+        .contains("extra=param1");
   }
 
   @Test
@@ -149,8 +148,8 @@ class UriBuilderUtilTest {
         .build();
     URI result = UriBuilderUtil.withContext(base, ctx);
     String s = result.toString();
-    assertThat(s).contains("filter=");
-    assertThat(s).contains("fields=");
+    assertThat(s).contains("filter=")
+        .contains("fields=");
   }
 
   @Test
@@ -231,14 +230,14 @@ class UriBuilderUtilTest {
   @Test
   void sub_buildUriWithId_expandsDeepNestingAndEncodesVars() {
     URI uri = UriBuilderUtil.buildUriWithId(server, endpoint, "it:7", NESTED);
-    assertThat(uri.toString()).isEqualTo(
+    assertThat(uri).hasToString(
         "http://example.com/tmf-api/v4/productOrder/o%201/action/cancel/item/it%3A7");
   }
 
   @Test
   void sub_buildBaseUri_expandsNestedCollection() {
     URI uri = UriBuilderUtil.buildBaseUri(server, endpoint, NESTED);
-    assertThat(uri.toString()).isEqualTo(
+    assertThat(uri).hasToString(
         "http://example.com/tmf-api/v4/productOrder/o%201/action/cancel/item");
   }
 
@@ -248,7 +247,7 @@ class UriBuilderUtilTest {
     SubResourcePath sub = SubResourcePath.none().append("/{parentId}/child", COMPOSITE_ID);
     URI nested = UriBuilderUtil.buildUriWithId(server, endpoint, "c1", sub);
     assertThat(plain.toString()).endsWith("/" + EXPECTED_ENCODED_ID);
-    assertThat(nested.toString()).isEqualTo(
+    assertThat(nested).hasToString(
         "http://example.com/tmf-api/v4/productOrder/" + EXPECTED_ENCODED_ID + "/child/c1");
   }
 
@@ -256,7 +255,7 @@ class UriBuilderUtilTest {
   void sub_braceBearingVar_encodesWithoutTemplateInjection() {
     SubResourcePath sub = SubResourcePath.none().append("/{parentId}/child", "n{a}me");
     URI uri = UriBuilderUtil.buildUriWithId(server, endpoint, "c1", sub);
-    assertThat(uri.toString()).isEqualTo(
+    assertThat(uri).hasToString(
         "http://example.com/tmf-api/v4/productOrder/n%7Ba%7Dme/child/c1");
   }
 
@@ -264,7 +263,7 @@ class UriBuilderUtilTest {
   void sub_traversalVar_isContained() {
     SubResourcePath sub = SubResourcePath.none().append("/{parentId}/child", "../../admin");
     URI uri = UriBuilderUtil.buildUriWithId(server, endpoint, "c1", sub);
-    assertThat(uri.toString()).isEqualTo(
+    assertThat(uri).hasToString(
         "http://example.com/tmf-api/v4/productOrder/..%2F..%2Fadmin/child/c1");
   }
 
@@ -277,10 +276,10 @@ class UriBuilderUtilTest {
     SubResourcePath sub = SubResourcePath.none().append("/{parentId}/child", COMPOSITE_ID);
     URI uri = UriBuilderUtil.buildUriWithId(server, endpoint, COMPOSITE_ID, ctx, sub);
     String s = uri.toString();
-    assertThat(s).contains("/" + EXPECTED_ENCODED_ID + "/child/" + EXPECTED_ENCODED_ID);
-    assertThat(s).contains("filter=");
-    assertThat(s).contains("fields=");
-    assertThat(s).doesNotContain("%25");
+    assertThat(s).contains("/" + EXPECTED_ENCODED_ID + "/child/" + EXPECTED_ENCODED_ID)
+        .contains("filter=")
+        .contains("fields=")
+        .doesNotContain("%25");
   }
 
   @Test
@@ -319,9 +318,9 @@ class UriBuilderUtilTest {
     TmfOffsetRequest req = TmfOffsetRequest.of(0, 10).withServerFilter("name=='x y'");
     URI result = UriBuilderUtil.withPagination(base, req);
     String s = result.toString();
-    assertThat(s).contains("/o%201/action/cancel/item");
-    assertThat(s).contains("offset=0").contains("limit=10").contains("filter=");
-    assertThat(s).doesNotContain("%25");
+    assertThat(s).contains("/o%201/action/cancel/item")
+        .contains("offset=0").contains("limit=10").contains("filter=")
+        .doesNotContain("%25");
   }
 
   @Test
@@ -333,8 +332,8 @@ class UriBuilderUtilTest {
         .build();
     URI result = UriBuilderUtil.withContext(base, ctx);
     String s = result.toString();
-    assertThat(s).contains("/o%201/action/cancel/item");
-    assertThat(s).contains("filter=").contains("fields=");
-    assertThat(s).doesNotContain("%25");
+    assertThat(s).contains("/o%201/action/cancel/item")
+        .contains("filter=").contains("fields=")
+        .doesNotContain("%25");
   }
 }

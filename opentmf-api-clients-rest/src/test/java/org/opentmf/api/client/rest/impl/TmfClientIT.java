@@ -143,8 +143,8 @@ class TmfClientIT {
     Map<String, Object> data = testDataMap();
 
     String res = client.post(data, String.class);
-    assertThat(res).isNotBlank();
-    assertThat(res).contains("id");
+    assertThat(res).isNotBlank()
+        .contains("id");
   }
 
   // --- GET ---
@@ -1107,7 +1107,8 @@ class TmfClientIT {
 
     for (Map.Entry<String, Executable> call : calls.entrySet()) {
       MockServerUtils.getMockServer().clear(request(), ClearType.LOG);
-      assertThatThrownBy(() -> call.getValue().execute())
+      Executable executable = call.getValue();
+      assertThatThrownBy(executable::execute)
           .as(call.getKey())
           .isInstanceOf(RestClientException.class);
       assertThat(MockServerUtils.getMockServer().retrieveRecordedRequests(request()))

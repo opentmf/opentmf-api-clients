@@ -480,7 +480,7 @@ class ReactiveTmfClientIT {
     JsonPatch jp = JsonPatch.builder().build();
 
     StepVerifier.create(client.patchCollection(jp))
-        .expectErrorMatches(e -> e instanceof OpenTmfClientResponseException)
+        .expectErrorMatches(OpenTmfClientResponseException.class::isInstance)
         .verify();
   }
 
@@ -491,7 +491,7 @@ class ReactiveTmfClientIT {
     JsonPatch jp = JsonPatch.builder().add("/", Map.of("name", "A")).build();
 
     StepVerifier.create(client.patchCollection(jp))
-        .expectErrorMatches(e -> e instanceof OpenTmfClientResponseException)
+        .expectErrorMatches(OpenTmfClientResponseException.class::isInstance)
         .verify();
   }
 
