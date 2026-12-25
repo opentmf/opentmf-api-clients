@@ -64,9 +64,13 @@ For a **reactive** microservice:
 <dependency>
   <groupId>org.opentmf.client</groupId>
   <artifactId>opentmf-api-clients-reactive</artifactId>
-  <version>3.1.1</version>
+  <version>3.2.0</version>
 </dependency>
 ```
+
+The reactive clients also need a `WebClient.Builder` bean: add
+`org.springframework.boot:spring-boot-starter-webclient`, or supply your own. Set
+`client-type: netty` on their http-client; without a `client-type` an http-client is synchronous.
 
 For a **synchronous** microservice:
 
@@ -74,7 +78,7 @@ For a **synchronous** microservice:
 <dependency>
   <groupId>org.opentmf.client</groupId>
   <artifactId>opentmf-api-clients-rest</artifactId>
-  <version>3.1.1</version>
+  <version>3.2.0</version>
 </dependency>
 ```
 
@@ -745,7 +749,7 @@ server.
 <dependency>
   <groupId>org.opentmf.client</groupId>
   <artifactId>opentmf-api-clients-hub</artifactId>
-  <version>3.1.1</version>
+  <version>3.2.0</version>
 </dependency>
 ```
 
