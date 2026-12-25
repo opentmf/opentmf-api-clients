@@ -5,6 +5,44 @@ libraries. New users do not need to read it — start from the [README](README.m
 
 ---
 
+## Upgrading from 3.1.0
+
+### `opentmf-http-clients` 3.0 comes with this release
+
+`opentmf-api-clients` moves from `opentmf-http-clients` 2.3.0 to 3.0.1. Nothing in the API or the
+configuration of `opentmf-api-clients` changes for it. If you manage your versions with the
+`opentmf-versions` BOM 2.1.48 or later, you already run http-clients 3.0. Otherwise check these five
+points:
+
+- **`RestTemplate` is gone.** The `{clientId}RestTemplate` beans and `RestTemplateFactory` no
+  longer exist. Use the `{clientId}RestClient` beans and `RestClientFactory`. A condition that
+  names `RestTemplateFactory` as a string still compiles, finds nothing, and silently leaves your
+  bean out.
+- **An http-client's `fixed-headers` no longer reach its token endpoint.** This is
+  `opentmf.http-clients.<id>.fixed-headers`; the `fixed-headers` under `opentmf.api-clients` were
+  never sent there. If your identity provider needs one of them, repeat it under
+  `bearer-auth.headers`.
+- **A failed token call is a `BearerTokenException`.** It is still an
+  `OpenTmfClientResponseException`, but its `getResponseBody()` is `null`, and a token endpoint's
+  `404` is no longer an `OpenTmfClientNotFoundException`.
+- **`bearer-auth.token-url` is checked at start.** A client with `bearer-auth` and a missing or
+  unusable token URL stops the application, where it used to fail at its first token call.
+- **Token calls have their own metrics label.** `http.client.requests` shows them as
+  `uri=token-fetch`, no longer `uri=none`. Adjust a dashboard or an alert that selects by it.
+
+The removed types with their replacements are in
+[Upgrading to 3.0.0](https://github.com/opentmf/opentmf-http-clients/blob/opentmf-http-clients-3.0.0/docs/upgrade-3.0.md)
+of `opentmf-http-clients`; the rest is in its
+[CHANGELOG](https://github.com/opentmf/opentmf-http-clients/blob/opentmf-http-clients-3.0.0/CHANGELOG.md).
+
+### The request-context builder copies your maps
+
+`TmfRequestContext.Builder` no longer keeps or writes into a map you pass to `withHeaderValues` or
+`withQueryParameters`. Read added entries from the context you built, not from your map, and
+complete your map before you pass it: later changes to it do not reach the context.
+
+---
+
 ## From 3.0 to 3.1
 
 ### No automatic retries (behavioural, breaking)

@@ -13,12 +13,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   into it. Through `builder(TmfRequestContext)` that first map was the source context's own, so
   `TmfRequestContext.builder(ctx).withQueryParameters("offset", "20").build()` added `offset` to
   `ctx` as well. Each map given is now copied into a map the builder owns and is never kept or
-  written into. No signature changes. The one visible change: a caller that relied on the builder
+  written into. No signature changes. Two things are visible: a caller that relied on the builder
   writing into its own map, or into the source context's, no longer sees those entries there; it
-  reads them from the context it built. That context's two maps are `LinkedMultiValueMap`s,
-  whatever kind of `MultiValueMap` was passed in.
+  reads them from the context it built. And a caller that changes its map after passing it to the
+  builder no longer changes the context: pass the map once it is complete, or add the later entries
+  through the builder. That context's two maps are `LinkedMultiValueMap`s, whatever kind of
+  `MultiValueMap` was passed in.
+- **A build that does not manage Jackson no longer resolves an old one through this library.**
+  `opentmf-api-clients-common` uses `jackson-databind` but did not declare it, so such a build
+  resolved the 3.1.0 that `opentmf-json-patch` brings along. The module now declares it, and such a
+  build resolves 3.1.9. A build that imports the Spring Boot BOM keeps the version of that BOM, as
+  before.
 
 ### Changed
+- **opentmf-http-clients 2.3.0 → 3.0.1, a major version of a library this one brings along.** No
+  type or method of `opentmf-api-clients` changes for it. An application on the `opentmf-versions`
+  BOM 2.1.48 or later already has http-clients 3.0. Any other application gets it with this
+  release and may have to act: the `{clientId}RestTemplate` beans and `RestTemplateFactory` are
+  gone, an http-client's `fixed-headers` no longer reach its token endpoint, a failed token call
+  is a `BearerTokenException` without the response body, a missing or invalid
+  `bearer-auth.token-url` stops the application at start, and token calls are labelled
+  `uri=token-fetch` in the metrics. See
+  [MIGRATION.md](MIGRATION.md#upgrading-from-310).
+- **Spring Boot 4.1.1 → 4.2.1 (Spring Framework 7.1), and the Jackson override is gone.** The build
+  pinned Jackson 3.1.7 over Spring Boot 4.1.1's 3.1.5 for five HIGH CVEs; Spring Boot 4.2.1 manages
+  3.1.9 itself. An application that imports its own Spring Boot BOM keeps the versions of that BOM.
+- Build-tooling updates: maven-surefire/failsafe 3.6.0 → 3.7.0, maven-enforcer-plugin 3.6.3 → 3.7.0,
+  maven-source-plugin 3.4.0 → 3.5.0, jacoco-maven-plugin 0.8.15 → 0.8.16,
+  central-publishing-maven-plugin 0.11.0 → 0.12.0; test-only: opentmf-mockserver 2.1.13 → 2.1.18.
 - **Nullness annotations are JSpecify's.** Spring's deprecated `org.springframework.lang.NonNull`
   is replaced by `org.jspecify.annotations.NonNull` on `TmfRequestContext`, `TmfOffsetRequest`
   and `AbstractOffsetRequest`. `TmfRequestContext.Builder.withHeaderValues(MultiValueMap)` and
@@ -29,11 +51,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   server nor the endpoint has fixed headers. The clients add no fixed header either way. A
   caller of this utility that tested the result for `null` now gets an empty map.
 - **`TmfHubAutoConfiguration` and `ReactiveTmfHubAutoConfiguration` have private
-  constructors.** They hold only their static registrar `@Bean` methods, whose names and
-  signatures are unchanged; Spring still creates them. Their shared registration lives in one
-  package-private class. Its debug lines are logged under
-  `org.opentmf.api.client.hub.config.HubClientRegistrar` instead of the two auto-configuration
-  classes.
+  constructors.** Code that instantiates or extends one of them no longer compiles. They hold
+  only their static registrar `@Bean` methods, whose names and signatures are unchanged; Spring
+  still creates them. Their shared registration lives in one package-private class. Its debug
+  lines are logged under `org.opentmf.api.client.hub.config.HubClientRegistrar` instead of the two
+  auto-configuration classes.
 
 ## [3.1.0] - 2026-10-11
 

@@ -33,6 +33,10 @@
       <groupId>org.opentmf.commons</groupId>
       <artifactId>opentmf-json-patch</artifactId>
     </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
 
     <!-- Test -->
     <dependency>

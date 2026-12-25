@@ -64,7 +64,7 @@ For a **reactive** microservice:
 <dependency>
   <groupId>org.opentmf.client</groupId>
   <artifactId>opentmf-api-clients-reactive</artifactId>
-  <version>2.0.6</version>
+  <version>3.1.1</version>
 </dependency>
 ```
 
@@ -74,7 +74,7 @@ For a **synchronous** microservice:
 <dependency>
   <groupId>org.opentmf.client</groupId>
   <artifactId>opentmf-api-clients-rest</artifactId>
-  <version>2.0.6</version>
+  <version>3.1.1</version>
 </dependency>
 ```
 
@@ -745,7 +745,7 @@ server.
 <dependency>
   <groupId>org.opentmf.client</groupId>
   <artifactId>opentmf-api-clients-hub</artifactId>
-  <version>2.0.6</version>
+  <version>3.1.1</version>
 </dependency>
 ```
 
@@ -820,6 +820,10 @@ hubClient.registerListener(input)
 All errors are surfaced as `OpenTmfClientResponseException` (or the
 `OpenTmfClientNotFoundException` subclass for 404s) from `opentmf-http-clients`. No per-client
 exception classes are needed.
+
+A failed token call is a `BearerTokenException`, also an `OpenTmfClientResponseException`. A `404`
+from the token endpoint is therefore not an `OpenTmfClientNotFoundException`: it means a wrong token
+URL, not an absent resource.
 
 ### Retries are opt-in
 
