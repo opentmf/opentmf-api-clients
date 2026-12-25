@@ -24,6 +24,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   resolved the 3.1.0 that `opentmf-json-patch` brings along. The module now declares it, and such a
   build resolves 3.1.9. A build that imports the Spring Boot BOM keeps the version of that BOM, as
   before.
+- **An application with `opentmf-api-clients-reactive` alone starts.** With 3.1.0 it stopped at
+  start, because the auto-configuration of opentmf-http-clients (2.3.0, and 3.0.0 as well) read a
+  class of its rest module, which such an application does not have. opentmf-http-clients 3.0.1
+  fixes it.
+- **An application with `opentmf-api-clients-hub` and one of the two http-clients starters starts
+  when the Spring client of the other kind is on its classpath.** With a `/hub` endpoint
+  configured, the hub module registered a `ReactiveTmfHubClient` as soon as `spring-webflux` was
+  present, and a `TmfHubClient` as soon as `spring-web` was, which a reactive application always
+  has. The application then stopped at start with `No bean named '<client-ref>WebClient'`, or
+  `'<client-ref>RestClient'`, `available`. Each hub client now also needs its module of
+  opentmf-http-clients on the classpath.
 
 ### Changed
 - **opentmf-http-clients 2.3.0 → 3.0.1, a major version of a library this one brings along.** No

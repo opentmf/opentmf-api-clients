@@ -20,10 +20,13 @@ import org.springframework.web.client.RestClient;
  * path ends with {@code /hub}. Uses a static {@link BeanDefinitionRegistryPostProcessor} to ensure
  * bean definitions are registered before component-scanned beans are created.
  *
- * <p>Only active when {@link RestClient} is on the classpath.
+ * <p>Only active when {@link RestClient} and the {@code opentmf-http-clients-rest} module are on the
+ * classpath: a reactive-only application has the first, from {@code spring-web}, without the second.
  */
 @AutoConfiguration
-@ConditionalOnClass(RestClient.class)
+@ConditionalOnClass(name = {
+    "org.springframework.web.client.RestClient",
+    "org.opentmf.client.rest.service.api.SyncTokenService"})
 public class TmfHubAutoConfiguration {
 
   private TmfHubAutoConfiguration() {}
