@@ -16,6 +16,7 @@ maintenance mode for Spring Boot 3.x users. This library targets **Spring Boot 4
 1. [Module Structure](#module-structure)
 2. [Quick Start](#quick-start)
 3. [Configuration](#configuration)
+   - [Synchronous and reactive clients in one application](#synchronous-and-reactive-clients-in-one-application)
 4. [Client Setup — three approaches](#client-setup--three-approaches)
    - [Level 1 — Zero custom code](#level-1--zero-custom-code)
    - [Level 2 — Typed client with one `@Bean` (recommended)](#level-2--typed-client-with-one-bean-recommended)
@@ -52,7 +53,8 @@ opentmf-api-clients/
 ```
 
 Each implementation module carries its own Spring Boot auto-configuration. REST-only apps do not
-pull in WebFlux or Reactor.
+pull in WebFlux or Reactor. An application can use both; see
+[Synchronous and reactive clients in one application](#synchronous-and-reactive-clients-in-one-application).
 
 ---
 
@@ -164,6 +166,41 @@ appropriate access scope is requested per operation. When absent, the default to
 
 Endpoint-level `fixed-headers` override server-level entries on key collisions. See
 [CHANGELOG 2.0.5](CHANGELOG.md) for details.
+
+### Synchronous and reactive clients in one application
+
+Add both `opentmf-api-clients-rest` and `opentmf-api-clients-reactive` (since 3.2.0). An http-client
+is either synchronous (`client-type: jdk` or `apache`) or reactive (`netty`), and every endpoint gets
+the client that matches the type of its server's `client-ref`:
+
+```yaml
+opentmf:
+  http-clients:
+    blocking:
+      client-type: jdk
+    streaming:
+      client-type: netty
+
+  api-clients:
+    catalog-management:
+      client-ref: blocking        # GenericTmfClient, TmfHubClient
+      base-url: http://catalog-service:8080
+      context-path: /tmf-api/productCatalogManagement/v4
+      endpoints:
+        product-offering:
+          path: /productOffering
+
+    order-management:
+      client-ref: streaming       # GenericReactiveTmfClient, ReactiveTmfHubClient
+      base-url: http://order-service:8080
+      context-path: /tmf-api/productOrderingManagement/v4
+      endpoints:
+        product-order:
+          path: /productOrder
+```
+
+To call one server in both ways, configure it twice under `api-clients`, with a different name and
+`client-ref`.
 
 ---
 

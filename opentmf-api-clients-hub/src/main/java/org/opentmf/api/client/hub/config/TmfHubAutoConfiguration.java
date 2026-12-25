@@ -4,6 +4,7 @@ import static org.opentmf.client.common.util.TokenUtil.CLIENT_PROPERTIES;
 import static org.opentmf.client.common.util.TokenUtil.REST_CLIENT;
 import static org.opentmf.client.common.util.TokenUtil.TOKEN_SERVICE;
 
+import org.opentmf.api.client.common.config.HttpClientTypes;
 import org.opentmf.api.client.hub.api.TmfHubClient;
 import org.opentmf.api.client.hub.impl.TmfHubClientImpl;
 import org.opentmf.client.common.model.ClientProperties;
@@ -33,7 +34,8 @@ public class TmfHubAutoConfiguration {
 
   @Bean
   public static BeanDefinitionRegistryPostProcessor tmfHubClientBeanRegistrar(Environment env) {
-    return HubClientRegistrar.registrar(env, TmfHubClientImpl.class, "TmfHubClient",
+    return HubClientRegistrar.registrar(
+        env, TmfHubClientImpl.class, "TmfHubClient", HttpClientTypes::allowsSynchronous,
         (bf, clientRef, endpointConfig, serverConfig) -> new TmfHubClientImpl(
             endpointConfig,
             serverConfig,

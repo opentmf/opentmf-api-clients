@@ -8,6 +8,7 @@ import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The test classpath without some of its jars. The class loader's parent is the JDK's, so neither
@@ -44,15 +45,29 @@ public final class IsolatedClasspath implements AutoCloseable {
   /** Calls a static method of {@link HubApplication} on this classpath. */
   public String[] hubApplication(String method, String... arguments)
       throws ReflectiveOperationException {
+    Class<?>[] types = new Class<?>[arguments.length];
+    Arrays.fill(types, String.class);
+    return (String[]) call(method, types, (Object[]) arguments);
+  }
+
+  /** Calls {@link HubApplication#clientBeans} on this classpath. */
+  @SuppressWarnings("unchecked")
+  public Map<String, String> clientBeans(
+      Map<String, Object> properties, Map<String, Object> environment)
+      throws ReflectiveOperationException {
+    return (Map<String, String>) call(
+        "clientBeans", new Class<?>[] {Map.class, Map.class}, properties, environment);
+  }
+
+  private Object call(String method, Class<?>[] types, Object... arguments)
+      throws ReflectiveOperationException {
     Thread thread = Thread.currentThread();
     ClassLoader before = thread.getContextClassLoader();
     thread.setContextClassLoader(classLoader);
     try {
-      Class<?>[] types = new Class<?>[arguments.length];
-      Arrays.fill(types, String.class);
-      return (String[]) classLoader.loadClass(HubApplication.class.getName())
+      return classLoader.loadClass(HubApplication.class.getName())
           .getMethod(method, types)
-          .invoke(null, (Object[]) arguments);
+          .invoke(null, arguments);
     } finally {
       thread.setContextClassLoader(before);
     }

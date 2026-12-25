@@ -4,6 +4,7 @@ import static org.opentmf.client.common.util.TokenUtil.CLIENT_PROPERTIES;
 import static org.opentmf.client.common.util.TokenUtil.TOKEN_SERVICE;
 import static org.opentmf.client.common.util.TokenUtil.WEB_CLIENT;
 
+import org.opentmf.api.client.common.config.HttpClientTypes;
 import org.opentmf.api.client.hub.api.ReactiveTmfHubClient;
 import org.opentmf.api.client.hub.impl.ReactiveTmfHubClientImpl;
 import org.opentmf.client.common.model.ClientProperties;
@@ -35,6 +36,7 @@ public class ReactiveTmfHubAutoConfiguration {
       Environment env) {
     return HubClientRegistrar.registrar(
         env, ReactiveTmfHubClientImpl.class, "ReactiveTmfHubClient",
+        HttpClientTypes::allowsReactive,
         (bf, clientRef, endpointConfig, serverConfig) -> new ReactiveTmfHubClientImpl(
             endpointConfig,
             serverConfig,

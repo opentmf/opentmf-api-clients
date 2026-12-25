@@ -6,6 +6,7 @@ import static org.opentmf.client.common.util.TokenUtil.WEB_CLIENT;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.opentmf.api.client.common.config.HttpClientTypes;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig;
 import org.opentmf.api.client.common.util.TmfApiClientConstants;
 import org.opentmf.api.client.reactive.api.GenericReactiveTmfClient;
@@ -51,6 +52,7 @@ public class ReactiveTmfApiClientsAutoConfiguration {
           return;
         }
 
+        HttpClientTypes clientTypes = HttpClientTypes.of(env);
         config.getApiClients().forEach((serverName, serverConfig) ->
             serverConfig.getEndpoints().forEach((endpointName, endpointConfig) -> {
               if (endpointConfig.getPath().endsWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX)) {
@@ -59,13 +61,18 @@ public class ReactiveTmfApiClientsAutoConfiguration {
                 return;
               }
 
+              String clientRef = serverConfig.getClientRef();
+              if (!clientTypes.allowsReactive(clientRef)) {
+                log.debug("Skipping reactive bean for '{}.{}': client '{}' is of the other type.",
+                    serverName, endpointName, clientRef);
+                return;
+              }
+
               String beanName = serverName + "." + endpointName + "TmfClient";
               if (registry.containsBeanDefinition(beanName)) {
                 log.debug("Bean '{}' already registered, skipping.", beanName);
                 return;
               }
-
-              String clientRef = serverConfig.getClientRef();
 
               RootBeanDefinition bd = new RootBeanDefinition(
                   GenericReactiveTmfClientImpl.class, () -> {

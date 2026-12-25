@@ -2,6 +2,7 @@ package org.opentmf.api.client.hub.helper;
 
 import java.util.Arrays;
 import java.util.Map;
+import java.util.TreeMap;
 import org.opentmf.api.client.hub.config.ReactiveTmfHubAutoConfiguration;
 import org.opentmf.api.client.hub.config.TmfHubAutoConfiguration;
 import org.opentmf.client.common.model.ClientProperties;
@@ -11,6 +12,7 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.web.reactive.function.client.WebClient;
 
 /**
@@ -64,6 +66,28 @@ public final class HubApplication {
   /** As {@link #hubBeans}, without the auto-configuration of opentmf-http-clients. */
   public static String[] hubBeansOverSuppliedReactiveClient() {
     return run(OverSuppliedReactiveClient.class, "netty", "/hub");
+  }
+
+  /**
+   * Starts the application on the given properties and environment variables, and returns its
+   * client beans: name to simple class name.
+   */
+  public static Map<String, String> clientBeans(
+      Map<String, Object> properties, Map<String, Object> environment) {
+    SpringApplication application = new SpringApplication(Full.class);
+    application.setWebApplicationType(WebApplicationType.NONE);
+    application.setDefaultProperties(properties);
+    application.addInitializers(context -> context.getEnvironment().getPropertySources().addFirst(
+        new SystemEnvironmentPropertySource("test-systemEnvironment", environment)));
+    try (var context = application.run()) {
+      Map<String, String> beans = new TreeMap<>();
+      for (String name : context.getBeanDefinitionNames()) {
+        if (name.endsWith("TmfClient") || name.endsWith("TmfHubClient")) {
+          beans.put(name, context.getBean(name).getClass().getSimpleName());
+        }
+      }
+      return beans;
+    }
   }
 
   private static String[] run(Class<?> source, String clientType, String endpointPath) {

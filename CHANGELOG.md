@@ -35,8 +35,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   has. The application then stopped at start with `No bean named '<client-ref>WebClient'`, or
   `'<client-ref>RestClient'`, `available`. Each hub client now also needs its module of
   opentmf-http-clients on the classpath.
+- **An application with both the synchronous and the reactive clients starts.** Each http-client is
+  either synchronous or reactive, by its `client-type`, but both kinds were registered for it. With
+  3.1.0 (measured on opentmf-http-clients 3.0.0), an application with a `/hub` endpoint and both
+  http-clients starters stopped at start for either type, and so did one with
+  `opentmf-api-clients-rest`, `opentmf-api-clients-reactive` and a synchronous http-client. Now each
+  endpoint gets the client of its http-client's type, so clients of both types work side by side.
 
 ### Changed
+- **Only the client that matches the http-client's `client-type` is registered.** The type is the
+  http-client's own, else `opentmf.client-type`, else `jdk`. An application that supplied the
+  missing `<client-ref>RestClient` or `<client-ref>WebClient` bean itself, with a
+  `<client-ref>TokenService` that is both a `SyncTokenService` and a `TokenService`, had both hub
+  clients and now has only the matching one; with both `opentmf-api-clients-rest` and
+  `opentmf-api-clients-reactive`, its other endpoints had the reactive client and now have the
+  matching one. A client-ref that is not configured under
+  `opentmf.http-clients` gets the same beans as before.
 - **opentmf-http-clients 2.3.0 → 3.0.1, a major version of a library this one brings along.** No
   type or method of `opentmf-api-clients` changes for it. An application on the `opentmf-versions`
   BOM 2.1.48 or later already has http-clients 3.0. Any other application gets it with this

@@ -14,26 +14,31 @@ class HubApplicationStartIT {
 
   private static final String REST_MODULE = "opentmf-http-clients-rest";
   private static final String REACTIVE_MODULE = "opentmf-http-clients-reactive";
+  private static final String GENERIC_REST = "opentmf-api-clients-rest";
+  private static final String GENERIC_REACTIVE = "opentmf-api-clients-reactive";
   private static final String SYNC_HUB_BEAN = "catalog.hubTmfHubClient";
   private static final String REACTIVE_HUB_BEAN = "catalog.hubReactiveTmfHubClient";
 
   @Test
   void restAlone_startsWithTheSyncHubClient() throws Exception {
-    try (var classpath = IsolatedClasspath.without(REACTIVE_MODULE, "spring-webflux")) {
+    try (var classpath = IsolatedClasspath.without(
+        GENERIC_REST, GENERIC_REACTIVE, REACTIVE_MODULE, "spring-webflux")) {
       assertThat(classpath.hubApplication("hubBeans", "jdk")).containsExactly(SYNC_HUB_BEAN);
     }
   }
 
   @Test
   void restAlone_withoutAHubEndpoint_startsWithNoHubClient() throws Exception {
-    try (var classpath = IsolatedClasspath.without(REACTIVE_MODULE, "spring-webflux")) {
+    try (var classpath = IsolatedClasspath.without(
+        GENERIC_REST, GENERIC_REACTIVE, REACTIVE_MODULE, "spring-webflux")) {
       assertThat(classpath.hubApplication("hubBeansWithoutHubEndpoint", "jdk")).isEmpty();
     }
   }
 
   @Test
   void restWithWebFluxOnTheClasspath_startsWithTheSyncHubClient() throws Exception {
-    try (var classpath = IsolatedClasspath.without(REACTIVE_MODULE)) {
+    try (var classpath = IsolatedClasspath.without(
+        GENERIC_REST, GENERIC_REACTIVE, REACTIVE_MODULE)) {
       assertThat(classpath.classResource("org.opentmf.client.reactive.service.api.TokenService"))
           .isNull();
       assertThat(classpath.hubApplication("hubBeans", "jdk")).containsExactly(SYNC_HUB_BEAN);
@@ -42,7 +47,8 @@ class HubApplicationStartIT {
 
   @Test
   void reactiveAlone_startsWithTheReactiveHubClient() throws Exception {
-    try (var classpath = IsolatedClasspath.without(REST_MODULE)) {
+    try (var classpath = IsolatedClasspath.without(
+        GENERIC_REST, GENERIC_REACTIVE, REST_MODULE)) {
       assertThat(classpath.classResource("org.opentmf.client.rest.service.api.SyncTokenService"))
           .isNull();
       assertThat(classpath.hubApplication("hubBeans", "netty")).containsExactly(REACTIVE_HUB_BEAN);
@@ -51,7 +57,8 @@ class HubApplicationStartIT {
 
   @Test
   void reactiveAlone_overASuppliedClient_startsWithTheReactiveHubClient() throws Exception {
-    try (var classpath = IsolatedClasspath.without(REST_MODULE)) {
+    try (var classpath = IsolatedClasspath.without(
+        GENERIC_REST, GENERIC_REACTIVE, REST_MODULE)) {
       assertThat(classpath.hubApplication("hubBeansOverSuppliedReactiveClient"))
           .containsExactly(REACTIVE_HUB_BEAN);
     }

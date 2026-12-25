@@ -71,4 +71,35 @@ class ReactiveTmfApiClientsAutoConfigurationTest {
 
     verify(registry, never()).registerBeanDefinition(any(), any());
   }
+
+  private void registerWithHttpClient(String clientRef, String clientType) {
+    Map<String, Object> props = new LinkedHashMap<>();
+    addEndpoint(props, "product", "/products");
+    props.put("opentmf.http-clients." + clientRef + ".client-type", clientType);
+    env.getPropertySources().addFirst(new MapPropertySource("test", props));
+
+    ReactiveTmfApiClientsAutoConfiguration.reactiveTmfApiClientsBeanRegistrar(env)
+        .postProcessBeanDefinitionRegistry(registry);
+  }
+
+  @Test
+  void postProcessor_clientOfThisType_isRegistered() {
+    registerWithHttpClient("default", "netty");
+
+    verify(registry).registerBeanDefinition(eq("catalog.productTmfClient"), any());
+  }
+
+  @Test
+  void postProcessor_clientOfTheOtherType_isSkipped() {
+    registerWithHttpClient("default", "jdk");
+
+    verify(registry, never()).registerBeanDefinition(any(), any());
+  }
+
+  @Test
+  void postProcessor_clientRefNotConfiguredUnderHttpClients_isRegistered() {
+    registerWithHttpClient("unrelated", "jdk");
+
+    verify(registry).registerBeanDefinition(eq("catalog.productTmfClient"), any());
+  }
 }

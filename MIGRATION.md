@@ -35,6 +35,16 @@ The removed types with their replacements are in
 of `opentmf-http-clients`; the rest is in its
 [CHANGELOG](https://github.com/opentmf/opentmf-http-clients/blob/opentmf-http-clients-3.0.0/CHANGELOG.md).
 
+### Each endpoint gets the client of its http-client's type
+
+An http-client is synchronous (`jdk`, `apache`) or reactive (`netty`), and only the matching
+`TmfClient`, or hub client, is registered for it. This changes something for you only if you
+supply the other kind's `<client-ref>RestClient` or `<client-ref>WebClient` bean
+yourself, and have a `<client-ref>TokenService` that implements both `SyncTokenService` and
+`TokenService`. You then had both hub clients, and the reactive client for every other endpoint if
+you use both modules; now you have the matching one. To have both, configure a
+second http-client of the other type and a second server under `opentmf.api-clients` that uses it.
+
 ### The request-context builder copies your maps
 
 `TmfRequestContext.Builder` no longer keeps or writes into a map you pass to `withHeaderValues` or
