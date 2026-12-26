@@ -211,8 +211,8 @@
             <configuration>
               <rules>
                 <requireMavenVersion>
-                  <version>[3.9,3.10)</version>
-                  <message>This project must be built with Maven 3.9.x.</message>
+                  <version>[3.9,3.11)</version>
+                  <message>Build requires Maven 3.9.x or 3.10.x.</message>
                 </requireMavenVersion>
                 <requireJavaVersion>
                   <version>[17,18)</version>
