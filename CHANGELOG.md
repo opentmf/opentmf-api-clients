@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [3.1.1] - 2026-12-13
+## [3.2.0] - 2026-12-26
 
 ### Fixed
 - **`TmfRequestContext.Builder` copies every header and query map it is given.** Up to 3.1.0 the
@@ -13,12 +13,60 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   into it. Through `builder(TmfRequestContext)` that first map was the source context's own, so
   `TmfRequestContext.builder(ctx).withQueryParameters("offset", "20").build()` added `offset` to
   `ctx` as well. Each map given is now copied into a map the builder owns and is never kept or
-  written into. No signature changes. The one visible change: a caller that relied on the builder
+  written into. No signature changes. Two things are visible: a caller that relied on the builder
   writing into its own map, or into the source context's, no longer sees those entries there; it
-  reads them from the context it built. That context's two maps are `LinkedMultiValueMap`s,
-  whatever kind of `MultiValueMap` was passed in.
+  reads them from the context it built. And a caller that changes its map after passing it to the
+  builder no longer changes the context: pass the map once it is complete, or add the later entries
+  through the builder. That context's two maps are `LinkedMultiValueMap`s, whatever kind of
+  `MultiValueMap` was passed in.
+- **A build that does not manage Jackson no longer resolves an old one through this library.**
+  `opentmf-api-clients-common` uses `jackson-databind` but did not declare it, so such a build
+  resolved the 3.1.0 that `opentmf-json-patch` brings along. The module now declares it, and such a
+  build resolves 3.1.9. A build that imports the Spring Boot BOM keeps the version of that BOM, as
+  before.
+- **An application with `opentmf-api-clients-reactive` alone starts.** With 3.1.0 it stopped at
+  start, because the auto-configuration of opentmf-http-clients (2.3.0, and 3.0.0 as well) read a
+  class of its rest module, which such an application does not have. opentmf-http-clients 3.0.1
+  fixes it.
+- **An application with `opentmf-api-clients-hub` and one of the two http-clients starters starts
+  when the Spring client of the other kind is on its classpath.** With a `/hub` endpoint
+  configured, the hub module registered a `ReactiveTmfHubClient` as soon as `spring-webflux` was
+  present, and a `TmfHubClient` as soon as `spring-web` was, which a reactive application always
+  has. The application then stopped at start with `No bean named '<client-ref>WebClient'`, or
+  `'<client-ref>RestClient'`, `available`. Each hub client now also needs its module of
+  opentmf-http-clients on the classpath.
+- **An application with both the synchronous and the reactive clients starts.** Each http-client is
+  either synchronous or reactive, by its `client-type`, but both kinds were registered for it. With
+  3.1.0 (measured on opentmf-http-clients 3.0.0), an application with a `/hub` endpoint and both
+  http-clients starters stopped at start for either type, and so did one with
+  `opentmf-api-clients-rest`, `opentmf-api-clients-reactive` and a synchronous http-client. Now each
+  endpoint gets the client of its http-client's type, so clients of both types work side by side.
 
 ### Changed
+- **Only the client that matches the http-client's `client-type` is registered.** The type is the
+  http-client's own, else `opentmf.client-type`, else `jdk`. An application that supplied the
+  missing `<client-ref>RestClient` or `<client-ref>WebClient` bean itself, with a
+  `<client-ref>TokenService` that is both a `SyncTokenService` and a `TokenService`, had both hub
+  clients and now has only the matching one; with both `opentmf-api-clients-rest` and
+  `opentmf-api-clients-reactive`, its other endpoints had the reactive client and now have the
+  matching one. A client-ref that is not configured under
+  `opentmf.http-clients` gets the same beans as before.
+- **opentmf-http-clients 2.3.0 → 3.0.1, a major version of a library this one brings along.** No
+  type or method of `opentmf-api-clients` changes for it. An application on the `opentmf-versions`
+  BOM 2.1.48 or later already has http-clients 3.0. Any other application gets it with this
+  release and may have to act: the `{clientId}RestTemplate` beans and `RestTemplateFactory` are
+  gone, an http-client's `fixed-headers` no longer reach its token endpoint, a failed token call
+  is a `BearerTokenException` without the response body, a missing or invalid
+  `bearer-auth.token-url` stops the application at start, and token calls are labelled
+  `uri=token-fetch` in the metrics. See
+  [MIGRATION.md](MIGRATION.md#upgrading-from-310).
+- **Spring Boot 4.1.1 → 4.2.1 (Spring Framework 7.1), and the Jackson override is gone.** The build
+  pinned Jackson 3.1.7 over Spring Boot 4.1.1's 3.1.5 for five HIGH CVEs; Spring Boot 4.2.1 manages
+  3.1.9 itself. An application that imports its own Spring Boot BOM keeps the versions of that BOM.
+- Building from source works with Maven 3.10.x as well as 3.9.x; the enforcer rule allows both.
+- Build-tooling updates: maven-surefire/failsafe 3.6.0 → 3.7.0, maven-enforcer-plugin 3.6.3 → 3.7.0,
+  maven-source-plugin 3.4.0 → 3.5.0, jacoco-maven-plugin 0.8.15 → 0.8.16,
+  central-publishing-maven-plugin 0.11.0 → 0.12.0; test-only: opentmf-mockserver 2.1.13 → 2.1.18.
 - **Nullness annotations are JSpecify's.** Spring's deprecated `org.springframework.lang.NonNull`
   is replaced by `org.jspecify.annotations.NonNull` on `TmfRequestContext`, `TmfOffsetRequest`
   and `AbstractOffsetRequest`. `TmfRequestContext.Builder.withHeaderValues(MultiValueMap)` and
@@ -29,11 +77,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   server nor the endpoint has fixed headers. The clients add no fixed header either way. A
   caller of this utility that tested the result for `null` now gets an empty map.
 - **`TmfHubAutoConfiguration` and `ReactiveTmfHubAutoConfiguration` have private
-  constructors.** They hold only their static registrar `@Bean` methods, whose names and
-  signatures are unchanged; Spring still creates them. Their shared registration lives in one
-  package-private class. Its debug lines are logged under
-  `org.opentmf.api.client.hub.config.HubClientRegistrar` instead of the two auto-configuration
-  classes.
+  constructors.** Code that instantiates or extends one of them no longer compiles. They hold
+  only their static registrar `@Bean` methods, whose names and signatures are unchanged; Spring
+  still creates them. Their shared registration lives in one package-private class. Its debug
+  lines are logged under `org.opentmf.api.client.hub.config.HubClientRegistrar` instead of the two
+  auto-configuration classes.
 
 ## [3.1.0] - 2026-10-11
 

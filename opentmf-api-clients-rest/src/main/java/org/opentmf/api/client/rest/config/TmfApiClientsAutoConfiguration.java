@@ -6,6 +6,7 @@ import static org.opentmf.client.common.util.TokenUtil.TOKEN_SERVICE;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.opentmf.api.client.common.config.HttpClientTypes;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig;
 import org.opentmf.api.client.common.util.TmfApiClientConstants;
 import org.opentmf.api.client.rest.impl.GenericTmfClientImpl;
@@ -56,10 +57,18 @@ public class TmfApiClientsAutoConfiguration {
           return;
         }
 
+        HttpClientTypes clientTypes = HttpClientTypes.of(env);
         config.getApiClients().forEach((serverName, serverConfig) ->
             serverConfig.getEndpoints().forEach((endpointName, endpointConfig) -> {
               if (endpointConfig.getPath().endsWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX)) {
                 log.debug("Skipping generic bean for hub endpoint '{}.{}'.", serverName, endpointName);
+                return;
+              }
+
+              String clientRef = serverConfig.getClientRef();
+              if (!clientTypes.allowsSynchronous(clientRef)) {
+                log.debug("Skipping sync bean for '{}.{}': client '{}' is of the other type.",
+                    serverName, endpointName, clientRef);
                 return;
               }
 
@@ -68,8 +77,6 @@ public class TmfApiClientsAutoConfiguration {
                 log.debug("Bean '{}' already registered, skipping.", beanName);
                 return;
               }
-
-              String clientRef = serverConfig.getClientRef();
 
               // Lazy supplier: resolves HTTP client beans at creation time, not now
               RootBeanDefinition bd = new RootBeanDefinition(GenericTmfClientImpl.class, () -> {

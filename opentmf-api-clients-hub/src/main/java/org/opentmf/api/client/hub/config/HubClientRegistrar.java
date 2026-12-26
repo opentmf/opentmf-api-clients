@@ -1,7 +1,9 @@
 package org.opentmf.api.client.hub.config;
 
+import java.util.function.BiPredicate;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.opentmf.api.client.common.config.HttpClientTypes;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig.EndpointConfig;
 import org.opentmf.api.client.common.config.TmfApiClientsConfig.ServerConfig;
@@ -37,17 +39,22 @@ final class HubClientRegistrar {
   /**
    * A post-processor that registers, for each hub endpoint of {@code opentmf.api-clients}, a bean
    * named {@code <server>.<endpoint><beanSuffix>} of {@code clientType}, unless one of that name is
-   * already registered. The client is created lazily by {@code factory}, after the
+   * already registered or {@code allowed} says that the client-ref's http-client is of the other
+   * type. The client is created lazily by {@code factory}, after the
    * {@code opentmfHttpClientsStarter} bean.
    */
   static <T> BeanDefinitionRegistryPostProcessor registrar(
-      Environment env, Class<T> clientType, String beanSuffix, ClientFactory<T> factory) {
+      Environment env,
+      Class<T> clientType,
+      String beanSuffix,
+      BiPredicate<HttpClientTypes, String> allowed,
+      ClientFactory<T> factory) {
     return new BeanDefinitionRegistryPostProcessor() {
 
       @Override
       public void postProcessBeanDefinitionRegistry(@NonNull BeanDefinitionRegistry registry)
           throws BeansException {
-        register(registry, env, clientType, beanSuffix, factory);
+        register(registry, env, clientType, beanSuffix, allowed, factory);
       }
 
       @Override
@@ -63,6 +70,7 @@ final class HubClientRegistrar {
       Environment env,
       Class<T> clientType,
       String beanSuffix,
+      BiPredicate<HttpClientTypes, String> allowed,
       ClientFactory<T> factory) {
     TmfApiClientsConfig config = Binder.get(env)
         .bind("opentmf", TmfApiClientsConfig.class)
@@ -72,9 +80,17 @@ final class HubClientRegistrar {
       return;
     }
 
+    HttpClientTypes clientTypes = HttpClientTypes.of(env);
     config.getApiClients().forEach((serverName, serverConfig) ->
         serverConfig.getEndpoints().forEach((endpointName, endpointConfig) -> {
           if (!endpointConfig.getPath().endsWith(TmfApiClientConstants.HUB_ENDPOINT_SUFFIX)) {
+            return;
+          }
+
+          String clientRef = serverConfig.getClientRef();
+          if (!allowed.test(clientTypes, clientRef)) {
+            log.debug("Skipping {} bean for '{}.{}': client '{}' is of the other type.",
+                beanSuffix, serverName, endpointName, clientRef);
             return;
           }
 
@@ -84,7 +100,6 @@ final class HubClientRegistrar {
             return;
           }
 
-          String clientRef = serverConfig.getClientRef();
           RootBeanDefinition bd = new RootBeanDefinition(clientType, () -> factory.create(
               (ConfigurableListableBeanFactory) registry, clientRef, endpointConfig, serverConfig));
           bd.setDependsOn("opentmfHttpClientsStarter");
