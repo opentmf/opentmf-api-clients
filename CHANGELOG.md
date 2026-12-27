@@ -63,7 +63,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Spring Boot 4.1.1 → 4.2.1 (Spring Framework 7.1), and the Jackson override is gone.** The build
   pinned Jackson 3.1.7 over Spring Boot 4.1.1's 3.1.5 for five HIGH CVEs; Spring Boot 4.2.1 manages
   3.1.9 itself. An application that imports its own Spring Boot BOM keeps the versions of that BOM.
-- Building from source works with Maven 3.10.x as well as 3.9.x; the enforcer rule allows both.
+- Building from source requires Maven 3.10.2 or a later 3.10.x (it was 3.9.x); the enforcer rule
+  stops any other version. Applications that use the library are not affected.
 - Build-tooling updates: maven-surefire/failsafe 3.6.0 → 3.7.0, maven-enforcer-plugin 3.6.3 → 3.8.0,
   maven-source-plugin 3.4.0 → 3.5.0, jacoco-maven-plugin 0.8.15 → 0.8.16,
   central-publishing-maven-plugin 0.11.0 → 0.12.0; test-only: opentmf-mockserver 2.1.13 → 2.1.18.
