@@ -4,6 +4,7 @@ import static org.opentmf.client.common.util.TokenUtil.CLIENT_PROPERTIES;
 import static org.opentmf.client.common.util.TokenUtil.TOKEN_SERVICE;
 import static org.opentmf.client.common.util.TokenUtil.WEB_CLIENT;
 
+import org.opentmf.api.client.common.config.HttpClientTypes;
 import org.opentmf.api.client.hub.api.ReactiveTmfHubClient;
 import org.opentmf.api.client.hub.impl.ReactiveTmfHubClientImpl;
 import org.opentmf.client.common.model.ClientProperties;
@@ -19,10 +20,13 @@ import org.springframework.web.reactive.function.client.WebClient;
  * Auto-configuration that registers {@link ReactiveTmfHubClient} beans for every configured
  * endpoint whose path ends with {@code /hub}. Uses a static {@link BeanDefinitionRegistryPostProcessor}.
  *
- * <p>Only active when {@link WebClient} is on the classpath.
+ * <p>Only active when {@link WebClient} and the {@code opentmf-http-clients-reactive} module are on
+ * the classpath: a synchronous application can have {@code spring-webflux} without the second.
  */
 @AutoConfiguration
-@ConditionalOnClass(WebClient.class)
+@ConditionalOnClass(name = {
+    "org.springframework.web.reactive.function.client.WebClient",
+    "org.opentmf.client.reactive.service.api.TokenService"})
 public class ReactiveTmfHubAutoConfiguration {
 
   private ReactiveTmfHubAutoConfiguration() {}
@@ -32,6 +36,7 @@ public class ReactiveTmfHubAutoConfiguration {
       Environment env) {
     return HubClientRegistrar.registrar(
         env, ReactiveTmfHubClientImpl.class, "ReactiveTmfHubClient",
+        HttpClientTypes::allowsReactive,
         (bf, clientRef, endpointConfig, serverConfig) -> new ReactiveTmfHubClientImpl(
             endpointConfig,
             serverConfig,

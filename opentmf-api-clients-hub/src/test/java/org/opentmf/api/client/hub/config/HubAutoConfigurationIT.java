@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -114,5 +115,39 @@ class HubAutoConfigurationIT {
     TmfHubAutoConfiguration.tmfHubClientBeanRegistrar(env).postProcessBeanFactory(beanFactory);
     ReactiveTmfHubAutoConfiguration.reactiveTmfHubClientBeanRegistrar(env).postProcessBeanFactory(beanFactory);
     verifyNoInteractions(beanFactory);
+  }
+
+  private void registerBothHubsWithHttpClient(String clientRef, String clientType) {
+    env.getPropertySources().addFirst(new MapPropertySource("http-clients",
+        Map.of("opentmf.http-clients." + clientRef + ".client-type", clientType)));
+    TmfHubAutoConfiguration.tmfHubClientBeanRegistrar(env)
+        .postProcessBeanDefinitionRegistry(registry);
+    ReactiveTmfHubAutoConfiguration.reactiveTmfHubClientBeanRegistrar(env)
+        .postProcessBeanDefinitionRegistry(registry);
+  }
+
+  private void verifyHubBeans(int sync, int reactive) {
+    verify(registry, times(sync)).registerBeanDefinition(
+        eq("catalog-management.hubTmfHubClient"), any(BeanDefinition.class));
+    verify(registry, times(reactive)).registerBeanDefinition(
+        eq("catalog-management.hubReactiveTmfHubClient"), any(BeanDefinition.class));
+  }
+
+  @Test
+  void synchronousHttpClient_getsTheSyncHubClientOnly() {
+    registerBothHubsWithHttpClient("default", "jdk");
+    verifyHubBeans(1, 0);
+  }
+
+  @Test
+  void reactiveHttpClient_getsTheReactiveHubClientOnly() {
+    registerBothHubsWithHttpClient("default", "netty");
+    verifyHubBeans(0, 1);
+  }
+
+  @Test
+  void clientRefNotConfiguredUnderHttpClients_getsBothHubClients() {
+    registerBothHubsWithHttpClient("unrelated", "netty");
+    verifyHubBeans(1, 1);
   }
 }
